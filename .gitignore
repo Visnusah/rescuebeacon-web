@@ -1,0 +1,16 @@
+node_modules/
+dist/
+
+# Local settings
+.env*
+!.env.example
+
+# Keys and service accounts
+*.pem
+*.key
+*.p12
+*serviceAccount*.json
+
+.DS_Store
+*.log
+*.tsbuildinfo
