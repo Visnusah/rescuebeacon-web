@@ -24,7 +24,7 @@ import {
 } from '../components/ui';
 import { api } from '../lib/api';
 import { useStaff } from '../lib/auth';
-import { DIFFICULTY_LABEL, signsToReprint } from '../lib/format';
+import { DIFFICULTY_LABEL, roughRange, signsToReprint } from '../lib/format';
 import { useRoutes, useSave, useStations, useTitle } from '../lib/hooks';
 import type { Checkpoint, TrailRoute } from '../lib/types';
 
@@ -36,6 +36,7 @@ interface Draft {
   readonly lng: string;
   readonly elevationM: string;
   readonly isOvernightStop: boolean;
+  readonly hasInternet: boolean | null;
 }
 
 const EMPTY: Draft = {
@@ -45,6 +46,7 @@ const EMPTY: Draft = {
   lng: '',
   elevationM: '',
   isOvernightStop: false,
+  hasInternet: null,
 };
 
 const draftFrom = (c: Checkpoint): Omit<Draft, 'id'> => ({
@@ -53,6 +55,7 @@ const draftFrom = (c: Checkpoint): Omit<Draft, 'id'> => ({
   lng: String(c.lng),
   elevationM: String(c.elevationM),
   isOvernightStop: c.isOvernightStop,
+  hasInternet: c.hasInternet,
 });
 
 export function RoutePage() {
@@ -160,7 +163,7 @@ export function RoutePage() {
         <p className="mb-4 text-muted">
           No base station starts this route, so hikers can’t choose it in the app yet.{' '}
           {isAdmin && (
-            <Link to="/stations" className="text-accent hover:underline">
+            <Link to="/stations" className="link text-text">
               Link one
             </Link>
           )}
@@ -207,6 +210,7 @@ export function RoutePage() {
               <ol className="divide-y">
                 {cps.map((c, i) => {
                   const officers = query.data?.officers.filter((o) => o.checkpointId === c.id) ?? [];
+                  const leg = i > 0 ? route.legs?.[i - 1] : undefined;
                   return (
                     <li key={c.id} className="flex items-start gap-3 px-4 py-3">
                       <div className="min-w-0 flex-1">
@@ -214,7 +218,19 @@ export function RoutePage() {
                         <div className="text-muted">
                           {i === 0 ? 'Trailhead' : c.manualCode} · {c.elevationM.toLocaleString('en-US')} m
                           {c.isOvernightStop && ' · overnight'}
+                          {c.hasInternet !== null && (c.hasInternet ? ' · internet' : ' · no internet')}
                         </div>
+                        {leg && (
+                          <div className="text-[13px] text-muted">
+                            {leg.long ? (
+                              <span className="text-text">
+                                {leg.km} km from the last stop, too far for one walk. Add a stop between.
+                              </span>
+                            ) : (
+                              `${leg.km} km walk, usually ${roughRange(leg.fromMin, leg.toMin)}`
+                            )}
+                          </div>
+                        )}
                         {officers.length > 0 && (
                           <div className="text-[13px] text-muted">
                             Ward officer: {officers.map((o) => o.name).join(', ')}
@@ -339,6 +355,7 @@ function CheckpointForm({
           lng: Number(draft.lng),
           elevationM: Number(draft.elevationM),
           isOvernightStop: draft.isOvernightStop,
+          hasInternet: draft.hasInternet,
         }
       ),
     ({ route: after }) => onSaved(after)
@@ -377,8 +394,26 @@ function CheckpointForm({
             <input {...p} className="field" type="number" min="-400" max="8849" required value={draft.elevationM} onChange={(e) => set({ elevationM: e.target.value })} />
           )}
         </Field>
+        <Field
+          label="Internet"
+          hint="Where there is none, check-ins arrive late, so the forecast waits longer before raising an alert."
+          error={fieldError(save.error, 'hasInternet')}
+        >
+          {(p) => (
+            <select
+              {...p}
+              className="field"
+              value={draft.hasInternet === null ? '' : draft.hasInternet ? 'yes' : 'no'}
+              onChange={(e) => set({ hasInternet: e.target.value === '' ? null : e.target.value === 'yes' })}
+            >
+              <option value="">Not known</option>
+              <option value="yes">Phones can get online here</option>
+              <option value="no">No internet here</option>
+            </select>
+          )}
+        </Field>
         <Checkbox label="Groups usually stay overnight here" checked={draft.isOvernightStop} onChange={(e) => set({ isOvernightStop: e.target.checked })} />
-        <FormError error={save.error} fields={['name', 'lat', 'lng', 'elevationM']} />
+        <FormError error={save.error} fields={['name', 'lat', 'lng', 'elevationM', 'hasInternet']} />
         <div className="flex justify-end gap-2">
           <Button onClick={() => setDraft(null)}>Cancel</Button>
           <Button type="submit" variant="primary" busy={save.isPending}>

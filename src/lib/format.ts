@@ -1,5 +1,5 @@
 /** Pure wording and formatting. Status labels match the mobile app. */
-import type { Checkpoint, Difficulty, Group, Level, Live, LogKind, Role, TrailRoute } from './types';
+import type { AlertStep, Checkpoint, Difficulty, Group, Level, Live, LogKind, Role, TrailRoute } from './types';
 
 export const ROLE_LABEL: Record<Role, string> = {
   admin: 'Admin',
@@ -52,6 +52,12 @@ export const LOG_LABEL: Record<LogKind, string> = {
   reopened: 'Record reopened',
 };
 
+export const ALERT_LABEL: Record<AlertStep, string> = {
+  check_on_group: 'Check on the group',
+  send_team: 'Consider a search team',
+  sos: 'SOS received',
+};
+
 export function statusLabel(live: Live): string {
   if (live.reason === 'ok_ping_received') return 'Late · Said they’re OK';
   if (live.reason === 'all_checkpoints_done') return 'All checkpoints done';
@@ -65,6 +71,13 @@ export function duration(minutes: number): string {
   if (h < 24) return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
   const d = Math.floor(h / 24);
   return h % 24 ? `${d} d ${h % 24} h` : `${d} d`;
+}
+
+/** "4 to 10 h": a range for planning, to the half hour. */
+export function roughRange(fromMin: number, toMin: number): string {
+  if (toMin < 120) return `${Math.round(fromMin / 5) * 5} to ${Math.round(toMin / 5) * 5} min`;
+  const half = (m: number) => Math.max(0.5, Math.round(m / 30) / 2);
+  return `${half(fromMin)} to ${half(toMin)} h`;
 }
 
 export function ago(iso: string, now: number): string {
@@ -88,21 +101,35 @@ export function clock(iso: string | null, now: number): string {
   return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${time24(d)}`;
 }
 
-/** One line for the list: where the group is heading and how it compares with the plan. */
+/** Where the group is heading: "Langtang Village", or "base" on the way back. */
+export function nextPlace(live: Live): string {
+  const next = live.stops.find((s) => s.id === live.nextStopId);
+  return live.returning || !next ? 'base' : next.name;
+}
+
+const minutesUntil = (iso: string, now: number) => Math.round((Date.parse(iso) - now) / 60_000);
+
+/** One line for the list. A group is late once nearly every group would have arrived. */
 export function nextLine(live: Live, now: number): string {
   if (live.sos) return `SOS sent ${ago(live.sos.at, now)}`;
-  const next = live.stops.find((s) => s.id === live.nextStopId);
-  if (!next || !live.nextEtaISO) return 'Expected back at base';
-  const place = live.returning ? 'base' : next.name;
-  const diff = Math.round((Date.parse(live.nextEtaISO) - now) / 60_000);
-  return diff >= 0 ? `Due at ${place} in ${duration(diff)}` : `${duration(-diff)} late to ${place}`;
+  if (!live.forecast) return 'Expected back at base';
+  const place = nextPlace(live);
+  const expected = minutesUntil(live.forecast.expectedISO, now);
+  if (expected >= 0) return `Due at ${place} in about ${duration(expected)}`;
+  const latest = minutesUntil(live.forecast.latestISO, now);
+  return latest >= 0
+    ? `Due at ${place}, by ${clock(live.forecast.latestISO, now)}`
+    : `${duration(-latest)} late to ${place}`;
 }
 
 export function hikers(n: number): string {
   return `${n} hiker${n === 1 ? '' : 's'}`;
 }
 
-/** Groups still expected at a checkpoint, soonest first. */
+/**
+ * Groups still expected at a checkpoint, soonest first. The forecast covers the next stop only;
+ * for stops after it there is just the group's own plan.
+ */
 export function arrivingAt(groups: readonly Group[], checkpointId: string | null) {
   return groups
     .flatMap((group) => {
@@ -112,9 +139,17 @@ export function arrivingAt(groups: readonly Group[], checkpointId: string | null
       if (!stop?.etaISO || stop.checkedInAt) return [];
       // A stop before the last check-in was skipped, not missed.
       const lastIndex = live.stops.findIndex((s) => s.id === live.lastSeen.stopId);
-      return live.stops.indexOf(stop) > lastIndex ? [{ group, etaISO: stop.etaISO }] : [];
+      if (live.stops.indexOf(stop) <= lastIndex) return [];
+      const forecast = stop.id === live.nextStopId ? live.forecast : null;
+      return [
+        {
+          group,
+          dueISO: forecast?.expectedISO ?? stop.etaISO,
+          latestISO: forecast?.latestISO ?? null,
+        },
+      ];
     })
-    .sort((a, b) => a.etaISO.localeCompare(b.etaISO));
+    .sort((a, b) => a.dueISO.localeCompare(b.dueISO));
 }
 
 /** Checkpoints whose printed sign is out of date after an edit: the typed code changed. */

@@ -19,7 +19,7 @@ export const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
 const BUTTON = {
-  primary: 'bg-fill text-white hover:bg-fill-hover',
+  primary: 'bg-fill text-on-fill hover:bg-fill-hover',
   secondary: 'border border-line-strong bg-panel text-text hover:bg-raised',
   ghost: 'text-muted hover:bg-raised hover:text-text',
   danger: 'bg-sos-fill text-white hover:brightness-110',

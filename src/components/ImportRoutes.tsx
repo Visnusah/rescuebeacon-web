@@ -48,7 +48,7 @@ export function ImportRoutes({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Import routes" onClose={onClose}>
       <div className="space-y-4">
-        <Field label="CSV file" hint="One row per checkpoint, in walking order. The first row of a route is its trailhead.">
+        <Field label="CSV file" hint="One row per checkpoint, in walking order. The first row of a route is its trailhead. An optional internet column takes yes or no.">
           {(p) => (
             <input
               {...p}

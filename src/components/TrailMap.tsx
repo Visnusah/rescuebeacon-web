@@ -12,17 +12,27 @@ export interface MapPoint {
 }
 
 type LatLng = readonly [number, number];
+
+/** Names go beside a trail that runs north to south, and above and below one that runs across. */
+function runsNorth(points: readonly MapPoint[]): boolean {
+  const span = (values: number[]) => Math.max(...values) - Math.min(...values);
+  return points.length > 1 && span(points.map((p) => p.lat)) > span(points.map((p) => p.lng)) * 0.7;
+}
 const NEPAL: L.LatLngTuple = [28.2, 84.2];
 
 /** Contour map with the trail. `onPick` turns clicks into coordinates. */
 export function TrailMap({
   points,
   area,
+  first,
   onPick,
   className,
 }: {
   points: readonly MapPoint[];
+  /** Where a group could be. */
   area?: readonly LatLng[] | null;
+  /** The part of `area` to search first. */
+  first?: readonly LatLng[] | null;
   onPick?: (lat: number, lng: number) => void;
   className?: string;
 }) {
@@ -62,41 +72,43 @@ export function TrailMap({
     };
   }, []);
 
-  const key = JSON.stringify([points, area]);
+  const key = JSON.stringify([points, area, first]);
   useEffect(() => {
     const group = layer.current;
     if (!group) return;
     group.clearLayers();
     const at = (p: MapPoint): L.LatLngTuple => [p.lat, p.lng];
-    if (area?.length) {
-      L.polygon(area.map((p) => [p[0], p[1]] as L.LatLngTuple), {
+    const outline = (shape: readonly LatLng[], style: L.PolylineOptions) =>
+      L.polygon(shape.map((p) => [p[0], p[1]] as L.LatLngTuple), {
         color: '#c4243c',
-        weight: 2,
-        fillOpacity: 0.18,
         interactive: false,
+        ...style,
       }).addTo(group);
+    if (area?.length) {
+      outline(area, first?.length ? { weight: 2, dashArray: '6 5', fillOpacity: 0.1 } : { weight: 2, fillOpacity: 0.18 });
     }
-    // Straight lines between checkpoints, dashed because the real path is not known.
-    L.polyline(points.map(at), {
-      color: '#1f2a8a',
-      weight: 3,
-      dashArray: '2 7',
-      interactive: false,
-    }).addTo(group);
+    if (first?.length) outline(first, { weight: 3, fillOpacity: 0.28 });
+    // Straight lines between checkpoints, dashed because the real path is not known. The white
+    // line underneath keeps them visible on both snow and forest.
+    const trail = points.map(at);
+    L.polyline(trail, { color: '#ffffff', weight: 5, opacity: 0.8, interactive: false }).addTo(group);
+    L.polyline(trail, { color: '#0a0a0b', weight: 2, dashArray: '4 6', interactive: false }).addTo(group);
+    const north = runsNorth(points);
     points.forEach((p, i) => {
+      const odd = i % 2 === 1;
       L.circleMarker(at(p), {
         radius: p.selected ? 9 : 7,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: p.selected ? '#4754eb' : '#0b1126',
+        color: p.selected ? '#0a0a0b' : '#ffffff',
+        weight: p.selected ? 4 : 2,
+        fillColor: p.selected ? '#ffffff' : '#0a0a0b',
         fillOpacity: p.solid === false ? 0.45 : 1,
         bubblingMouseEvents: true,
       })
         .bindTooltip(document.createTextNode(p.name) as unknown as HTMLElement, {
           permanent: points.length <= 8,
           // Alternating sides keeps neighbouring names apart.
-          direction: i % 2 ? 'bottom' : 'top',
-          offset: [0, i % 2 ? 8 : -8],
+          direction: north ? (odd ? 'left' : 'right') : odd ? 'bottom' : 'top',
+          offset: north ? [odd ? -8 : 8, 0] : [0, odd ? 8 : -8],
         })
         .addTo(group);
     });
@@ -108,14 +120,14 @@ export function TrailMap({
     if (!map.current || points.length === 0) return;
     const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lng]));
     area?.forEach((p) => bounds.extend([p[0], p[1]]));
-    map.current.fitBounds(bounds, { padding: [48, 48], maxZoom: 14, animate: false });
+    const padding: L.PointTuple = runsNorth(points) ? [120, 28] : [84, 56];
+    map.current.fitBounds(bounds, { padding, maxZoom: 14, animate: false });
   }, [fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div
-      ref={box}
-      className={`${className ?? 'h-96'} ${onPick ? '[&.leaflet-container]:cursor-crosshair' : ''}`}
-      aria-label="Trail map"
-    />
+    // Leaflet adds its own classes to `box`, so React must never change that element's className.
+    <div className={`${className ?? 'h-96'} ${onPick ? '[&_.leaflet-container]:cursor-crosshair' : ''}`}>
+      <div ref={box} className="h-full" role="region" aria-label="Trail map" />
+    </div>
   );
 }

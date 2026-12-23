@@ -21,6 +21,8 @@ export interface Stop {
   readonly etaISO: string | null;
   readonly checkedInAt: string | null;
   readonly membersPresent: number | null;
+  /** null = nobody has said whether check-ins can leave from here. */
+  readonly hasInternet: boolean | null;
 }
 
 export interface CheckIn {
@@ -32,12 +34,43 @@ export interface CheckIn {
   readonly batteryPct: number | null;
 }
 
+type Polygon = readonly (readonly [number, number])[];
+
 export interface SearchArea {
-  readonly polygon: readonly (readonly [number, number])[];
+  readonly polygon: Polygon;
+  /** Half of the chance, packed into the shortest stretch. */
+  readonly first: { readonly polygon: Polygon; readonly nearKm: number; readonly farKm: number } | null;
   readonly nearKm: number;
   readonly farKm: number;
   readonly fromName: string;
   readonly toName: string | null;
+  readonly source: ForecastSource;
+}
+
+/** `formula` = the built-in rule, used while the forecast service can't be reached. */
+export type ForecastSource = 'model' | 'formula';
+
+export interface Forecast {
+  readonly source: ForecastSource;
+  readonly departureISO: string;
+  readonly earliestISO: string;
+  readonly expectedISO: string;
+  readonly latestISO: string;
+  readonly checkAtISO: string;
+  /** null = no automatic point for sending a team on this leg. */
+  readonly sendTeamAtISO: string | null;
+  readonly km: number;
+  readonly nextHasInternet: boolean | null;
+  /** False for stretches so long that nobody walks them in one go. */
+  readonly reliable: boolean;
+}
+
+/** Why a late group is silent, as chances that add up to 1. */
+export interface Causes {
+  readonly trouble: number;
+  readonly stillWalking: number;
+  readonly messageOnTheWay: number;
+  readonly phonesOff: number;
 }
 
 export interface Live {
@@ -45,10 +78,10 @@ export interface Live {
   readonly reason:
     | 'on_schedule'
     | 'late_transit'
-    | 'low_battery_silence'
     | 'ok_ping_received'
     | 'manual_sos'
     | 'all_checkpoints_done';
+  /** Minutes past the latest usual arrival. */
   readonly overdueMinutes: number;
   readonly stops: readonly Stop[];
   readonly nextStopId: string | null;
@@ -63,6 +96,10 @@ export interface Live {
     readonly names: readonly string[];
   }[];
   readonly sos: { readonly at: string; readonly headcount: number | null } | null;
+  /** null after the last checkpoint. */
+  readonly forecast: Forecast | null;
+  readonly causes: Causes | null;
+  readonly advice: 'check_on_group' | 'send_team' | null;
   readonly search: SearchArea | null;
 }
 
@@ -130,8 +167,26 @@ export interface Contact {
   } | null;
 }
 
+export type AlertStep = 'check_on_group' | 'send_team' | 'sos';
+
+export interface GroupAlert {
+  readonly id: string;
+  readonly step: AlertStep;
+  readonly legName: string;
+  readonly lateMin: number;
+  readonly source: ForecastSource;
+  readonly at: string;
+  readonly arrivedAt: string | null;
+}
+
+export interface GroupsResponse {
+  readonly groups: readonly Group[];
+  readonly model: { readonly up: boolean; readonly since: string | null };
+}
+
 export interface GroupDetail {
   readonly group: Group;
+  readonly alerts: readonly GroupAlert[];
   readonly contact: Contact | null;
   readonly contactHidden: boolean;
   readonly log: readonly LogEntry[];
@@ -146,6 +201,7 @@ export interface Checkpoint {
   readonly lng: number;
   readonly elevationM: number;
   readonly isOvernightStop: boolean;
+  readonly hasInternet: boolean | null;
   readonly order: number;
   readonly qrCodePayload: string;
   readonly manualCode: string;
@@ -160,7 +216,17 @@ export interface TrailRoute {
   readonly maxElevationM: number;
   readonly published: boolean;
   readonly checkpoints: readonly Checkpoint[];
+  /** The walk into each checkpoint after the first; only in the route list. */
+  readonly legs?: readonly RouteLeg[];
   readonly activeGroups?: number;
+}
+
+export interface RouteLeg {
+  readonly km: number;
+  readonly fromMin: number;
+  readonly toMin: number;
+  /** Too far to walk in one go, so its arrival times are only rough. */
+  readonly long: boolean;
 }
 
 export interface RoutesResponse {
@@ -213,4 +279,65 @@ export interface ImportReport {
   readonly replaced: readonly string[];
   readonly skipped: readonly { readonly name: string; readonly reason: string }[];
   readonly problems: readonly { readonly line: number; readonly message: string }[];
+}
+
+/** A finished leg: what was forecast when the group set off, and what happened. */
+export interface FinishedLeg {
+  readonly id: string;
+  readonly routeName: string;
+  readonly legName: string;
+  readonly departedAt: string;
+  readonly earliestMin: number;
+  readonly expectedMin: number;
+  readonly latestMin: number;
+  readonly actualMin: number;
+  readonly source: ForecastSource;
+}
+
+/** Test results written by apps/ml next to the model it serves. */
+export interface ModelCard {
+  readonly trainedOn: string;
+  readonly learnedHikes: number;
+  readonly learnedHikers: number;
+  readonly testHikes: number;
+  readonly testHikers: number;
+  readonly transit: {
+    readonly typicalErrorMin: number;
+    readonly insideRangePct: number;
+    readonly oldRuleErrorMin: number;
+  };
+  readonly detector: {
+    readonly falsePer100Treks: number;
+    readonly oldRuleFalsePer100Treks: number;
+    readonly hoursToNotice: number;
+    readonly oldRuleHoursToNotice: number;
+    /** Groups in trouble that were flagged at all, within two days. */
+    readonly caughtPct: number;
+    readonly oldRuleCaughtPct: number;
+    readonly hoursToNoticeOnline: number;
+    readonly hoursToNoticeOffline: number;
+  };
+  readonly zone: {
+    readonly sosHoldsPct: number;
+    readonly sosShareOfLegPct: number;
+    readonly silentHoldsPct: number;
+    readonly silentShareOfLegPct: number;
+    readonly sosOldHoldsPct: number;
+    readonly sosOldShareOfLegPct: number;
+    readonly silentOldHoldsPct: number;
+    readonly silentOldShareOfLegPct: number;
+  };
+}
+
+export interface ModelReport {
+  readonly service: { readonly up: boolean; readonly version: string | null; readonly since: string | null };
+  readonly card: ModelCard | null;
+  readonly live: {
+    readonly legs: number;
+    readonly typicalErrorMin: number | null;
+    readonly insideRangePct: number | null;
+    readonly formulaPct: number | null;
+    readonly recent: readonly FinishedLeg[];
+  };
+  readonly alerts: readonly { readonly step: AlertStep; readonly count: number; readonly arrived: number }[];
 }

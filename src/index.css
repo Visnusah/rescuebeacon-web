@@ -2,20 +2,21 @@
 @import '@fontsource-variable/inter';
 @import 'leaflet/dist/leaflet.css';
 
-/* Colours come from apps/mobile/src/core/theme/tokens.ts. */
+/* Black and white, as in apps/mobile/src/core/theme/tokens.ts. The only hues are trek status. */
 :root {
   color-scheme: dark;
-  --canvas: #060914;
-  --panel: #0c1122;
-  --raised: #141a2f;
-  --line: #1f2742;
-  --line-strong: #303a5c;
-  --text: #f6f8ff;
-  --muted: #a2aac7;
-  --faint: #7d86a6;
-  --accent: #8a94ff;
-  --fill: #4754eb;
-  --fill-hover: #3c48d6;
+  --canvas: #0a0a0b;
+  --panel: #111113;
+  --raised: #1d1d20;
+  --line: #232327;
+  --line-strong: #3a3a41;
+  --text: #fafafa;
+  --muted: #a1a1aa;
+  --faint: #85858f;
+  --fill: #fafafa;
+  --fill-hover: #dcdce0;
+  --on-fill: #0a0a0b;
+  --range: #6b6b75;
   --ok: #2fd084;
   --late: #f5c438;
   --verify: #f0983e;
@@ -25,15 +26,18 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --canvas: #f2f5fc;
+  --canvas: #f7f7f8;
   --panel: #ffffff;
-  --raised: #e9edf8;
-  --line: #dbe1f0;
-  --line-strong: #b9c2da;
-  --text: #0b1126;
-  --muted: #4e5878;
-  --faint: #667092;
-  --accent: #3f4ce0;
+  --raised: #ececef;
+  --line: #e4e4e8;
+  --line-strong: #c4c4cc;
+  --text: #0a0a0b;
+  --muted: #5b5b64;
+  --faint: #6e6e78;
+  --fill: #0a0a0b;
+  --fill-hover: #2e2e33;
+  --on-fill: #ffffff;
+  --range: #8b8b95;
   --ok: #12774a;
   --late: #8a6500;
   --verify: #a85212;
@@ -50,9 +54,10 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
-  --color-accent: var(--accent);
   --color-fill: var(--fill);
   --color-fill-hover: var(--fill-hover);
+  --color-on-fill: var(--on-fill);
+  --color-range: var(--range);
   --color-ok: var(--ok);
   --color-late: var(--late);
   --color-verify: var(--verify);
@@ -82,11 +87,11 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
   }
   dialog::backdrop {
-    background: rgb(3 5 12 / 0.65);
+    background: rgb(0 0 0 / 0.6);
   }
 }
 
@@ -97,8 +102,18 @@
   textarea.field {
     @apply h-auto min-h-24 py-2;
   }
+  select.field {
+    @apply appearance-none truncate pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2385858f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
   .field[aria-invalid='true'] {
     border-color: var(--sos);
+  }
+  /* Links have no colour of their own, so they are always underlined. */
+  .link {
+    @apply underline decoration-line-strong underline-offset-3 transition-colors duration-150 hover:decoration-text;
   }
 }
 

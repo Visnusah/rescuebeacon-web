@@ -3,12 +3,16 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ImportRoutes } from '../components/ImportRoutes';
 import { RouteForm } from '../components/RouteForm';
-import { Button, Empty, errorText, LoadError, LoadingRows, PageHeader, Panel, Tag, useToast } from '../components/ui';
+import { Button, Empty, errorText, LoadError, LoadingRows, PageHeader, Panel, Tabs, Tag, useToast } from '../components/ui';
 import { api } from '../lib/api';
 import { useStaff } from '../lib/auth';
 import { saveFile } from '../lib/download';
 import { DIFFICULTY_LABEL } from '../lib/format';
 import { useRoutes, useTitle } from '../lib/hooks';
+
+type Filter = 'all' | 'published' | 'draft';
+/** Below this many, everything is on one screen and a search box is only clutter. */
+const SEARCH_FROM = 8;
 
 export function RoutesPage() {
   useTitle('Routes');
@@ -18,12 +22,21 @@ export function RoutesPage() {
   const query = useRoutes();
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
   const exportCsv = useMutation({
     mutationFn: () => api<{ csv: string }>('GET', '/staff/routes/export'),
     onSuccess: ({ csv }) => saveFile('rescuebeacon-routes.csv', csv),
     onError: (error) => toast(errorText(error)),
   });
   const routes = query.data?.routes ?? [];
+  const term = search.trim().toLowerCase();
+  const visible = routes.filter(
+    (r) =>
+      (filter === 'all' || r.published === (filter === 'published')) &&
+      (!term || `${r.name} ${r.region}`.toLowerCase().includes(term))
+  );
+  const drafts = routes.filter((r) => !r.published).length;
 
   return (
     <>
@@ -42,6 +55,28 @@ export function RoutesPage() {
           </>
         )}
       </PageHeader>
+      {routes.length > SEARCH_FROM && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <Tabs<Filter>
+            label="Show"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { id: 'all', label: 'All', count: routes.length },
+              { id: 'published', label: 'Published', count: routes.length - drafts },
+              { id: 'draft', label: 'Drafts', count: drafts },
+            ]}
+          />
+          <input
+            type="search"
+            className="field w-64"
+            placeholder="Route or region"
+            aria-label="Search routes"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      )}
       <Panel className="overflow-hidden">
         {query.isPending ? (
           <LoadingRows rows={3} />
@@ -60,9 +95,11 @@ export function RoutesPage() {
               'An admin adds them here.'
             )}
           </Empty>
+        ) : visible.length === 0 ? (
+          <Empty title="No route matches" />
         ) : (
           <ul className="divide-y">
-            {routes.map((r) => (
+            {visible.map((r) => (
               <li key={r.id}>
                 <Link
                   to={`/routes/${r.id}`}
@@ -71,6 +108,9 @@ export function RoutesPage() {
                   <div className="min-w-0">
                     <div className="truncate font-medium">{r.name}</div>
                     <div className="truncate text-muted">{r.region}</div>
+                    {r.legs?.some((l) => l.long) && (
+                      <div className="text-[13px]">Has a stretch too far for one walk</div>
+                    )}
                   </div>
                   <div className="text-muted">
                     {r.checkpoints.length} checkpoint{r.checkpoints.length === 1 ? '' : 's'} ·{' '}

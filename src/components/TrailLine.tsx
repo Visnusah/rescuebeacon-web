@@ -8,7 +8,7 @@ import type { Live } from '../lib/types';
  */
 export function TrailLine({ live, compact }: { live: Live; compact?: boolean }) {
   const now = useNow();
-  const { stops } = live;
+  const { stops, forecast } = live;
   const lastIndex = stops.findIndex((s) => s.id === live.lastSeen.stopId);
   const nextIndex = live.returning ? -1 : stops.findIndex((s) => s.id === live.nextStopId);
   const lastName = stops[lastIndex]?.name ?? 'base';
@@ -49,12 +49,15 @@ export function TrailLine({ live, compact }: { live: Live; compact?: boolean }) 
                     <div className="truncate pl-3 text-[13px] text-muted" title={stop.name}>
                       {i === 0 ? '\u00a0' : stop.name}
                     </div>
-                    <div className={`text-[13px] text-muted ${i === 0 ? '' : 'pl-3'}`}>
+                    {/* On a phone the first two times would run into each other. */}
+                    <div className={`text-[13px] text-muted ${i === 0 ? 'hidden sm:block' : 'pl-3'}`}>
                       {stop.checkedInAt
                         ? clock(stop.checkedInAt, now)
-                        : stop.etaISO && !live.returning
-                          ? `ETA ${clock(stop.etaISO, now)}`
-                          : ''}
+                        : live.returning
+                          ? ''
+                          : isCurrent && forecast
+                            ? `By ${clock(forecast.latestISO, now)}`
+                            : stop.etaISO && `Plan ${clock(stop.etaISO, now)}`}
                     </div>
                   </>
                 )}

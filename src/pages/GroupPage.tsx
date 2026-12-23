@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
+import { ArrivalWindow } from '../components/ArrivalWindow';
 import { LogDialog } from '../components/LogDialog';
 import { TrailLine } from '../components/TrailLine';
 import { TrailMap } from '../components/TrailMap';
@@ -17,9 +18,10 @@ import {
 } from '../components/ui';
 import { api } from '../lib/api';
 import { useStaff } from '../lib/auth';
-import { ago, clock, EXPERIENCE_LABEL, hikers, LOG_LABEL, nextLine } from '../lib/format';
+import { advice, causeList, explain } from '../lib/explain';
+import { ago, ALERT_LABEL, clock, duration, EXPERIENCE_LABEL, hikers, LOG_LABEL, nextLine, nextPlace } from '../lib/format';
 import { useNow, useTitle } from '../lib/hooks';
-import type { Contact, GroupDetail, Live, LogEntry, LogKind } from '../lib/types';
+import type { Causes, Contact, GroupAlert, GroupDetail, Live, LogEntry, LogKind, SearchArea } from '../lib/types';
 
 export function GroupPage() {
   const { trekId = '' } = useParams();
@@ -54,9 +56,11 @@ export function GroupPage() {
     );
   }
 
-  const { group, contact, contactHidden, log } = query.data;
+  const { group, contact, contactHidden, log, alerts } = query.data;
   const { live } = group;
   const isActive = group.status === 'active';
+  const next = isActive && live ? advice(live, now) : null;
+  const search = isActive ? live?.search : null;
   const mayDecide = staff.role !== 'shop_viewer';
 
   return (
@@ -137,13 +141,23 @@ export function GroupPage() {
                 )}
               </dl>
             )}
+            {next && (
+              <div className="mt-6 flex flex-wrap items-start justify-between gap-x-8 gap-y-3 border-t pt-4">
+                <div className="max-w-[62ch] min-w-0 flex-1 basis-80">
+                  <h2 className="font-semibold">{next.title}</h2>
+                  <p className="mt-1 text-muted">{next.body}</p>
+                </div>
+                <Button small onClick={() => setDialog('contacted')}>
+                  Log contact
+                </Button>
+              </div>
+            )}
           </Panel>
 
+          {isActive && live && <Reasons live={live} now={now} />}
+
           {live && (
-            <Panel
-              className="overflow-hidden"
-              title={isActive && live.search ? 'Search area' : 'Trail'}
-            >
+            <Panel className="overflow-hidden" title={search ? 'Search area' : 'Trail'}>
               <TrailMap
                 points={live.stops.map((s) => ({
                   id: s.id,
@@ -152,17 +166,10 @@ export function GroupPage() {
                   lng: s.lng,
                   solid: s.checkedInAt !== null,
                 }))}
-                area={isActive ? live.search?.polygon : null}
+                area={search?.polygon}
+                first={search?.first?.polygon}
               />
-              {isActive && live.search && (
-                <p className="border-t px-4 py-3 text-muted">
-                  {live.search.toName
-                    ? `Most likely ${live.search.nearKm}–${live.search.farKm} km past ${live.search.fromName}, towards ${live.search.toName}. `
-                    : `Around ${live.search.fromName}. `}
-                  Estimated from the last check-in and planned pace, in a straight line between
-                  checkpoints. The real path is longer.
-                </p>
-              )}
+              {search && <SearchNote search={search} />}
             </Panel>
           )}
 
@@ -183,12 +190,13 @@ export function GroupPage() {
               ))}
             </ul>
           </Panel>
+          {alerts.length > 0 && <Alerts alerts={alerts} now={now} />}
           <LogPanel
             log={log}
             now={now}
             actions={
               <>
-                {isActive && (
+                {isActive && !next && (
                   <Button small onClick={() => setDialog('contacted')}>
                     Log contact
                   </Button>
@@ -211,6 +219,94 @@ export function GroupPage() {
   );
 }
 
+/** The facts behind the status, with the forecast they are judged against. */
+function Reasons({ live, now }: { live: Live; now: number }) {
+  const from = live.stops.find((s) => s.id === live.lastSeen.stopId)?.name ?? 'base';
+  const facts = explain(live, now);
+  return (
+    <Panel title={live.level === 'green' ? `Arrival at ${nextPlace(live)}` : 'Why this status'}>
+      <div className="space-y-6 p-4">
+        {live.forecast && <ArrivalWindow forecast={live.forecast} level={live.level} from={from} now={now} />}
+        <div className={live.causes ? 'grid gap-x-10 gap-y-6 md:grid-cols-[1.2fr_1fr]' : undefined}>
+          <ul className="max-w-[68ch] space-y-2">
+            {facts.map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
+          </ul>
+          {live.causes && <CauseBars causes={live.causes} />}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function CauseBars({ causes }: { causes: Causes }) {
+  return (
+    <div>
+      <h3 className="font-medium">What the silence could mean</h3>
+      <dl className="mt-2 space-y-2">
+        {causeList(causes).map((c) => (
+          <div key={c.key}>
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">{c.label}</dt>
+              <dd className="font-medium">{c.pct < 1 ? 'Under 1%' : `${c.pct}%`}</dd>
+            </div>
+            <div className="mt-1 h-1 rounded-r-sm bg-raised" aria-hidden>
+              <div className="h-1 rounded-r-sm bg-muted" style={{ width: `${c.pct}%` }} />
+            </div>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-[13px] text-muted">
+        Estimated from simulated groups, not from real rescues.
+      </p>
+    </div>
+  );
+}
+
+function SearchNote({ search: s }: { search: SearchArea }) {
+  return (
+    <div className="space-y-1 border-t px-4 py-3 text-muted">
+      {!s.toName ? (
+        <p>Around {s.fromName}.</p>
+      ) : s.first ? (
+        <p>
+          <span className="font-medium text-text">
+            Solid outline, search first: {s.first.nearKm} to {s.first.farKm} km past {s.fromName}.
+          </span>{' '}
+          Dashed outline: {s.nearKm} to {s.farKm} km, towards {s.toName}. In simulated searches the
+          dashed area held the group about 9 times in 10.
+        </p>
+      ) : (
+        <p>
+          Most likely {s.nearKm} to {s.farKm} km past {s.fromName}, towards {s.toName}.
+        </p>
+      )}
+      <p>Distances follow the trail. The map draws straight lines between checkpoints.</p>
+    </div>
+  );
+}
+
+function Alerts({ alerts, now }: { alerts: readonly GroupAlert[]; now: number }) {
+  return (
+    <Panel title="Alerts">
+      <ol className="divide-y">
+        {alerts.map((a) => (
+          <li key={a.id} className="px-4 py-3">
+            <div className="font-medium">{ALERT_LABEL[a.step]}</div>
+            <div>{a.legName}</div>
+            <div className="text-[13px] text-muted">
+              {clock(a.at, now)}
+              {a.lateMin > 0 && `, ${duration(a.lateMin)} late`}
+              {a.arrivedAt && `. Arrived ${clock(a.arrivedAt, now)}`}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
@@ -229,7 +325,7 @@ function ContactPanel({ contact, hidden }: { contact: Contact | null; hidden: bo
         <dl className="space-y-3 p-4">
           {contact.emergencyContact && (
             <Fact label={contact.emergencyContact.nameAndRelation}>
-              <a className="text-accent hover:underline" href={tel(contact.emergencyContact.phone)}>
+              <a className="link" href={tel(contact.emergencyContact.phone)}>
                 {contact.emergencyContact.phone}
               </a>
               {contact.emergencyContact.email && <div>{contact.emergencyContact.email}</div>}
@@ -237,7 +333,7 @@ function ContactPanel({ contact, hidden }: { contact: Contact | null; hidden: bo
           )}
           <Fact label="Leader’s phone">
             {contact.phone ? (
-              <a className="text-accent hover:underline" href={tel(contact.phone)}>
+              <a className="link" href={tel(contact.phone)}>
                 {contact.phone}
               </a>
             ) : (

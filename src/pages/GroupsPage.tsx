@@ -17,7 +17,7 @@ import { api } from '../lib/api';
 import { useStaff } from '../lib/auth';
 import { ago, arrivingAt, clock, hikers, LOG_LABEL, nextLine } from '../lib/format';
 import { useNow } from '../lib/hooks';
-import type { Group, Level } from '../lib/types';
+import type { Group, GroupsResponse, Level } from '../lib/types';
 
 type Tab = 'arriving' | 'trail' | 'closed';
 type LevelFilter = 'all' | Level;
@@ -33,14 +33,14 @@ export function GroupsPage() {
 
   const active = useQuery({
     queryKey: ['groups', 'active'],
-    queryFn: () => api<{ groups: Group[] }>('GET', '/staff/groups'),
+    queryFn: () => api<GroupsResponse>('GET', '/staff/groups'),
     refetchInterval: 30_000,
     // Keeps the SOS count in the tab title current while staff work elsewhere.
     refetchIntervalInBackground: true,
   });
   const closed = useQuery({
     queryKey: ['groups', 'completed'],
-    queryFn: () => api<{ groups: Group[] }>('GET', '/staff/groups?status=completed'),
+    queryFn: () => api<GroupsResponse>('GET', '/staff/groups?status=completed'),
     enabled: tab === 'closed',
   });
 
@@ -60,6 +60,7 @@ export function GroupsPage() {
         `${g.leaderName} ${g.groupCode} ${g.routeName}`.toLowerCase().includes(term))
   );
   const arriving = arrivingAt(groups, staff.checkpointAssigned);
+  const model = active.data?.model;
 
   return (
     <>
@@ -83,6 +84,17 @@ export function GroupsPage() {
           className="field w-64"
         />
       </PageHeader>
+
+      {model && !model.up && (
+        <p role="status" className="mb-4 rounded-lg border border-line-strong bg-panel px-4 py-3">
+          <span className="font-medium">
+            The forecast service is not answering{model.since ? `, since ${clock(model.since, now)}` : ''}.
+          </span>{' '}
+          <span className="text-muted">
+            Groups are still tracked. Until it is back, new arrival times come from a simpler built-in formula.
+          </span>
+        </p>
+      )}
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Tabs<Tab>
@@ -127,11 +139,16 @@ export function GroupsPage() {
             <ul className="divide-y">
               {arriving
                 .filter(({ group }) => visible.includes(group) || !term)
-                .map(({ group, etaISO }) => {
-                  const late = Date.parse(etaISO) < now;
+                .map(({ group, dueISO, latestISO }) => {
+                  const late = Date.parse(latestISO ?? dueISO) < now;
                   return (
                     <li key={group.trekId} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-                      <div className="w-20 text-lg font-semibold">{clock(etaISO, now)}</div>
+                      <div className="w-28">
+                        <div className="text-base font-semibold">{clock(dueISO, now)}</div>
+                        <div className="text-[13px] text-muted">
+                          {latestISO ? `by ${clock(latestISO, now)}` : 'their plan'}
+                        </div>
+                      </div>
                       <div className="min-w-48 flex-1">
                         <Link to={`/groups/${group.trekId}`} className="font-medium hover:underline">
                           {group.leaderName}
@@ -198,10 +215,12 @@ function GroupRow({ group, now }: { group: Group; now: number }) {
       <div className="min-w-0">
         <StatusBadge live={live} />
         <div className="truncate text-muted">{live ? nextLine(live, now) : 'Waiting for the phone'}</div>
-        {handling && (
+        {handling ? (
           <div className="truncate text-[13px] text-muted">
             {LOG_LABEL[handling.kind]} by {handling.byName}
           </div>
+        ) : (
+          live?.advice && <div className="text-[13px] font-medium">Nobody has followed up yet</div>
         )}
       </div>
       <div className="min-w-0">

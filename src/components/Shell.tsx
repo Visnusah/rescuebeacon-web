@@ -1,4 +1,5 @@
 import {
+  ChartNoAxesGantt,
   Footprints,
   House,
   LogOut,
@@ -14,16 +15,25 @@ import { NavLink, useNavigate } from 'react-router';
 import { DEMO, useAuth, useStaff } from '../lib/auth';
 import { ROLE_LABEL } from '../lib/format';
 import { useRoutes } from '../lib/hooks';
+import type { StaffRole } from '../lib/types';
 import { ICON, IconButton } from './ui';
 
-const NAV = [
+interface NavItem {
+  readonly to: string;
+  readonly label: string;
+  readonly icon: typeof Footprints;
+  /** Everyone when left out. */
+  readonly roles?: readonly StaffRole[];
+}
+const NAV: readonly NavItem[] = [
   { to: '/groups', label: 'Groups', icon: Footprints },
   { to: '/routes', label: 'Routes', icon: RouteIcon },
   { to: '/stations', label: 'Base stations', icon: House },
   { to: '/signs', label: 'QR signs', icon: QrCode },
-  { to: '/staff', label: 'People', icon: Users, admin: true },
-  { to: '/audit', label: 'Audit log', icon: ScrollText, admin: true },
-] as const;
+  { to: '/forecasts', label: 'Forecasts', icon: ChartNoAxesGantt, roles: ['admin', 'coordinator'] },
+  { to: '/staff', label: 'People', icon: Users, roles: ['admin'] },
+  { to: '/audit', label: 'Audit log', icon: ScrollText, roles: ['admin'] },
+];
 
 function ThemeButton() {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme ?? 'dark');
@@ -51,11 +61,27 @@ export function Shell({ children }: { children: ReactNode }) {
     .flatMap((r) => r.checkpoints)
     .find((c) => c.id === staff.checkpointAssigned)?.name;
 
+  const account = (
+    <>
+      <ThemeButton />
+      <IconButton
+        label="Sign out"
+        onClick={() => {
+          // The next person may have another role, so don't leave them on this page.
+          void navigate('/');
+          void signOut();
+        }}
+      >
+        <LogOut {...ICON} />
+      </IconButton>
+    </>
+  );
+
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
       <a
         href="#main"
-        className="sr-only z-50 rounded-lg bg-fill px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-lg bg-fill px-4 py-2 text-on-fill focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>
@@ -63,10 +89,11 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-2.5 px-4 pt-4 pb-2 lg:pt-5 lg:pb-5">
           <img src="/icon.svg" alt="" className="size-7 rounded-md" />
           <span className="font-semibold">RescueBeacon</span>
-          {DEMO && <span className="ml-auto text-[13px] text-muted">Demo</span>}
+          {DEMO && <span className="text-[13px] text-muted lg:ml-auto">Demo</span>}
+          <div className="-mr-2 ml-auto flex lg:hidden">{account}</div>
         </div>
         <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 pb-2 lg:flex-col lg:pb-0">
-          {NAV.filter((n) => !('admin' in n) || staff.role === 'admin').map(({ to, label, icon: Icon }) => (
+          {NAV.filter((n) => !n.roles || n.roles.includes(staff.role)).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -81,7 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-1 border-t px-4 py-3 lg:mt-auto">
+        <div className="mt-auto hidden items-center gap-1 border-t px-4 py-3 lg:flex">
           <div className="min-w-0 flex-1">
             <div className="truncate font-medium">{staff.fullName}</div>
             <div className="truncate text-[13px] text-muted">
@@ -89,16 +116,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {post && `, ${post}`}
             </div>
           </div>
-          <ThemeButton />
-          <IconButton label="Sign out" 
-            onClick={() => {
-              // The next person may have another role, so don't leave them on this page.
-              void navigate('/');
-              void signOut();
-            }}
-          >
-            <LogOut {...ICON} />
-          </IconButton>
+          {account}
         </div>
       </aside>
       <main id="main" tabIndex={-1} className="min-w-0 px-4 py-6 outline-none sm:px-8 lg:py-8">

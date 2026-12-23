@@ -38,18 +38,18 @@ export function signSvg(sign: Sign): string {
       ? 'Scan here to start your trek and to check back in'
       : 'Scan here so rescuers know you passed';
   const font = `font-family="'Inter Variable', Inter, Helvetica, Arial, sans-serif"`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" ${font} fill="#0b1126">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" ${font} fill="#0a0a0b">
 <rect width="210" height="297" fill="#fff"/>
-<rect width="210" height="30" fill="#0b1126"/>
+<rect width="210" height="30" fill="#0a0a0b"/>
 <text x="16" y="19" font-size="9" font-weight="600" fill="#fff">RescueBeacon</text>
 <text x="194" y="19" font-size="7" text-anchor="end" fill="#fff">${sign.kind === 'station' ? 'Base station' : 'Trail checkpoint'}</text>
 <text x="16" y="54" font-size="${nameSize.toFixed(1)}" font-weight="700">${esc(sign.name)}</text>
-<text x="16" y="66" font-size="7" fill="#39425f">${esc(sign.context)} · ${sign.elevationM.toLocaleString('en-US')} m</text>
+<text x="16" y="66" font-size="7" fill="#3f3f46">${esc(sign.context)} · ${sign.elevationM.toLocaleString('en-US')} m</text>
 <g transform="translate(35 74) scale(${(qr / size).toFixed(5)})"><path d="${d}" fill="#000" shape-rendering="crispEdges"/></g>
 <text x="105" y="226" font-size="8" font-weight="600" text-anchor="middle">${what}</text>
-<text x="105" y="238" font-size="6" text-anchor="middle" fill="#39425f">Works without signal. Your phone sends it when signal returns.</text>
-<line x1="16" x2="194" y1="248" y2="248" stroke="#0b1126" stroke-width=".4"/>
-<text x="16" y="260" font-size="6" fill="#39425f">Camera not working? Type this code in the app</text>
+<text x="105" y="238" font-size="6" text-anchor="middle" fill="#3f3f46">Works without signal. Your phone sends it when signal returns.</text>
+<line x1="16" x2="194" y1="248" y2="248" stroke="#0a0a0b" stroke-width=".4"/>
+<text x="16" y="260" font-size="6" fill="#3f3f46">Camera not working? Type this code in the app</text>
 <text x="16" y="279" font-size="18" font-weight="700">${esc(sign.code)}</text>
 </svg>`;
 }

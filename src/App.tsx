@@ -5,6 +5,7 @@ import { Empty } from './components/ui';
 import { useAuth, useStaff } from './lib/auth';
 import type { StaffRole } from './lib/types';
 import { AuditPage } from './pages/AuditPage';
+import { ForecastsPage } from './pages/ForecastsPage';
 import { GroupPage } from './pages/GroupPage';
 import { GroupsPage } from './pages/GroupsPage';
 import { RoutePage } from './pages/RoutePage';
@@ -15,8 +16,8 @@ import { StaffPage } from './pages/StaffPage';
 import { StationsPage } from './pages/StationsPage';
 
 /** Hides a page from other roles. The API refuses them as well; this only avoids dead ends. */
-function Only({ role, children }: { role: StaffRole; children: ReactNode }) {
-  return useStaff().role === role ? children : <NotFound />;
+function Only({ roles, children }: { roles: readonly StaffRole[]; children: ReactNode }) {
+  return roles.includes(useStaff().role) ? children : <NotFound />;
 }
 
 function NotFound() {
@@ -42,9 +43,17 @@ export function App() {
         <Route path="signs" element={<SignsPage />} />
         <Route path="stations" element={<StationsPage />} />
         <Route
+          path="forecasts"
+          element={
+            <Only roles={['admin', 'coordinator']}>
+              <ForecastsPage />
+            </Only>
+          }
+        />
+        <Route
           path="staff"
           element={
-            <Only role="admin">
+            <Only roles={['admin']}>
               <StaffPage />
             </Only>
           }
@@ -52,7 +61,7 @@ export function App() {
         <Route
           path="audit"
           element={
-            <Only role="admin">
+            <Only roles={['admin']}>
               <AuditPage />
             </Only>
           }
