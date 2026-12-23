@@ -5,7 +5,7 @@ The web console for [RescueBeacon](https://github.com/Visnusah/Rescuebeacon), a 
 ## What it does
 
 - **Groups:** every group on the trail, most urgent first, refreshed every 30 seconds. Each shows when it should arrive, why it has its status, what to do next, where to search first, its check-ins, contacts and an action log.
-- **Forecasts:** whether the forecast service is running, how its arrival times compare with real arrivals on your trails, how each alert ended, and the test results with their limits.
+- **Analytics:** what the four models can and can't do, measured on real hikes and simulated treks. Try a forecast with your own values, plan a Nepal trek day by day, filter the test results, and replay a trek that goes wrong. Live results compare forecasts with real arrivals on your trails.
 - **Routes:** create, edit, reorder and publish routes and their checkpoints, or import them from a CSV file. Each leg shows its walking time, and legs too long for one day are marked.
 - **QR signs:** generate a sign for each checkpoint and base station, then print it or download it as SVG or PNG.
 - **Staff:** invite people by email, assign roles and checkpoints, suspend access.
@@ -20,7 +20,7 @@ The web console for [RescueBeacon](https://github.com/Visnusah/Rescuebeacon), a 
 | Mark safe, start a search, close a record | | ✓ | ✓ |
 | See contacts and medical notes | When a group is orange or red | ✓ | ✓ |
 | View routes, print QR signs | ✓ | ✓ | ✓ |
-| See forecasts and their accuracy | | ✓ | ✓ |
+| See analytics and live results | | ✓ | ✓ |
 | Manage routes, stations and staff, read the audit log | | | ✓ |
 
 The console hides what a role can't use, but the API is what enforces it, on every request.
@@ -76,6 +76,18 @@ The prefix is shared with the mobile app. If this folder sits next to it as `app
 | `bun run test` | Unit tests |
 | `bun run typecheck` | TypeScript check |
 | `bun run build` | Type check and production build into `dist/` |
+| `bun run lab` | The analytics pages as one HTML file in `dist-lab/`, to open or share without a server |
+
+## The analytics data
+
+`src/ml/data/` is written by the model project's `20_export_dashboard.py`; don't edit it by hand. The walking-time model runs in the browser, and `bun run test` checks it against 40 answers from the original Python model.
+
+| Data | Source |
+|---|---|
+| Real hikes | GPS recordings from hikr.org, nearly all from the Alps, through the Kaggle set [roccoli/gpx-hike-tracks](https://www.kaggle.com/datasets/roccoli/gpx-hike-tracks), marked CC0 by its uploader. Only distances, heights, start hours and times are listed, without names, places or dates |
+| Simulated treks | Made from the Nepal routes and written assumptions. All alert and search results come from these |
+
+The altitude guideline is from the [Wilderness Medical Society, 2024](https://journals.sagepub.com/doi/10.1016/j.wem.2023.05.013). It is general guidance, not medical advice.
 
 ## Importing routes
 
@@ -95,8 +107,10 @@ Go to **Routes → Import CSV**. Use one row per checkpoint, in walking order; t
 ```
 src/
 ├── components/   Shell, trail map, trail line, forms, dialogs
+├── ml/           Analytics: the model in TypeScript, charts, pages and their data
 ├── lib/          API client, sign-in, QR signs, forecast wording, formatting, types
 ├── pages/        One file per page
+├── lab.tsx       Entry of the one-file version
 └── App.tsx       Routes and role guards
 public/           Icon and the Nepal trek list
 ```

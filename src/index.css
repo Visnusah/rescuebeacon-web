@@ -1,51 +1,82 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
 @import 'leaflet/dist/leaflet.css';
 
-/* Black and white, as in apps/mobile/src/core/theme/tokens.ts. The only hues are trek status. */
+/* Warm paper and navy ink with one blue. Green, yellow, orange and red are kept for live trek status. */
 :root {
-  color-scheme: dark;
-  --canvas: #0a0a0b;
-  --panel: #111113;
-  --raised: #1d1d20;
-  --line: #232327;
-  --line-strong: #3a3a41;
-  --text: #fafafa;
-  --muted: #a1a1aa;
-  --faint: #85858f;
-  --fill: #fafafa;
-  --fill-hover: #dcdce0;
-  --on-fill: #0a0a0b;
-  --range: #6b6b75;
-  --ok: #2fd084;
-  --late: #f5c438;
-  --verify: #f0983e;
-  --sos: #ff5d73;
-  --sos-fill: #c4243c;
-}
-
-:root[data-theme='light'] {
   color-scheme: light;
-  --canvas: #f7f7f8;
+  --canvas: #f8f7f3;
   --panel: #ffffff;
-  --raised: #ececef;
-  --line: #e4e4e8;
-  --line-strong: #c4c4cc;
-  --text: #0a0a0b;
-  --muted: #5b5b64;
-  --faint: #6e6e78;
-  --fill: #0a0a0b;
-  --fill-hover: #2e2e33;
+  --raised: #f0eee7;
+  --line: #e5e2d9;
+  --line-strong: #cbc7ba;
+  --text: #0f1a2e;
+  --muted: #525c6b;
+  --faint: #626b7b;
+  --accent: #2350e0;
+  --accent-soft: #eaeffd;
+  --fill: #2350e0;
+  --fill-hover: #1b41bd;
   --on-fill: #ffffff;
-  --range: #8b8b95;
+  --range: #9db4f5;
   --ok: #12774a;
   --late: #8a6500;
   --verify: #a85212;
   --sos: #c4243c;
+  --sos-fill: #c4243c;
+  --caution: #8a5a00;
+  --caution-mark: #f2a600;
+  --caution-soft: #fdf3dc;
+  /* The dark band at the top of the analytics pages. The same in both themes. */
+  --hero: #0e1a2f;
+  --hero-raised: #1a2a46;
+  --hero-line: #2c3d5c;
+  --hero-text: #ffffff;
+  --hero-muted: #b4c0d4;
+  --hero-accent: #8aaaff;
+  /* Chart series, tested for colour blindness on both panels. c1 is always our model or real data. */
+  --c1: #2350e0;
+  --c2: #f47230;
+  --c3: #00b894;
+  --c4: #f2a600;
+  --c5: #e24d8b;
+  --plain: #8d95a3;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0c1017;
+  --panel: #131821;
+  --raised: #1e2531;
+  --line: #242c39;
+  --line-strong: #3a4557;
+  --text: #f3f5f9;
+  --muted: #a3adbd;
+  --faint: #8f9aac;
+  --accent: #8aaaff;
+  --accent-soft: #1a2746;
+  --fill: #2f5cf0;
+  --fill-hover: #4a72f5;
+  --range: #3d5bb0;
+  --ok: #2fd084;
+  --late: #f5c438;
+  --verify: #f0983e;
+  --sos: #ff5d73;
+  --caution: #f5c438;
+  --caution-mark: #d28e05;
+  --caution-soft: #2b2412;
+  --hero: #111b2e;
+  --c1: #5b86f5;
+  --c2: #e76624;
+  --c3: #00a888;
+  --c4: #d28e05;
+  --plain: #6a7486;
 }
 
 @theme inline {
   --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', system-ui, sans-serif;
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
@@ -63,6 +94,23 @@
   --color-verify: var(--verify);
   --color-sos: var(--sos);
   --color-sos-fill: var(--sos-fill);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-caution: var(--caution);
+  --color-caution-mark: var(--caution-mark);
+  --color-caution-soft: var(--caution-soft);
+  --color-hero: var(--hero);
+  --color-hero-raised: var(--hero-raised);
+  --color-hero-line: var(--hero-line);
+  --color-hero-text: var(--hero-text);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-accent: var(--hero-accent);
+  --color-c1: var(--c1);
+  --color-c2: var(--c2);
+  --color-c3: var(--c3);
+  --color-c4: var(--c4);
+  --color-c5: var(--c5);
+  --color-plain: var(--plain);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -87,33 +135,76 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 2px solid var(--text);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   dialog::backdrop {
-    background: rgb(0 0 0 / 0.6);
+    background: rgb(14 26 47 / 0.55);
   }
 }
 
 @layer components {
   .field {
-    @apply h-10 w-full rounded-lg border border-line-strong bg-canvas px-3 text-text placeholder:text-faint;
+    @apply h-10 w-full rounded-lg border border-line-strong bg-panel px-3 text-text placeholder:text-faint;
   }
   textarea.field {
     @apply h-auto min-h-24 py-2;
   }
   select.field {
     @apply appearance-none truncate pr-9;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2385858f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23727b8a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 10px center;
   }
   .field[aria-invalid='true'] {
     border-color: var(--sos);
   }
-  /* Links have no colour of their own, so they are always underlined. */
+  /* Large headings only. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  /* A full-width band inside the centred column. */
+  .bleed {
+    margin-inline: calc(50% - 50vw);
+  }
+  .slider {
+    @apply h-5 w-full cursor-pointer appearance-none bg-transparent;
+  }
+  .slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 / var(--at, 0%) 100%, var(--line-strong);
+  }
+  .slider::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  .slider::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: var(--panel);
+  }
+  .slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: var(--panel);
+  }
   .link {
-    @apply underline decoration-line-strong underline-offset-3 transition-colors duration-150 hover:decoration-text;
+    @apply text-accent underline decoration-line-strong underline-offset-3 transition-colors duration-150 hover:decoration-accent;
   }
 }
 

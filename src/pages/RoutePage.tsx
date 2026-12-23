@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowUp, Pencil, QrCode, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { RouteDays } from '../components/RouteDays';
 import { RouteForm } from '../components/RouteForm';
 import { TrailMap, type MapPoint } from '../components/TrailMap';
 import {
@@ -276,6 +277,7 @@ export function RoutePage() {
           />
         </Panel>
       </div>
+      {!draft && <RouteDays route={route} />}
 
       {editing && <RouteForm route={route} onClose={() => setEditing(false)} />}
       {removing === 'route' && (

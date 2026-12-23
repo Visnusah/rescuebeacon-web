@@ -27,8 +27,8 @@ const BUTTON = {
 
 export function buttonClass(variant: keyof typeof BUTTON = 'secondary', small = false) {
   return cx(
-    'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-50',
-    small ? 'h-8 px-3 text-[13px]' : 'h-10 px-4',
+    'inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-50',
+    small ? 'h-8 px-3.5 text-[13px]' : 'h-10 px-5',
     BUTTON[variant]
   );
 }
@@ -120,7 +120,7 @@ export function PageHeader({
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="text-xl leading-7 font-semibold tracking-[-0.01em]">{title}</h1>
+        <h1 className="display text-[28px] leading-9">{title}</h1>
         {detail && <div className="mt-1 text-muted">{detail}</div>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -140,10 +140,10 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={cx('rounded-xl border bg-panel', className)}>
+    <section className={cx('rounded-2xl border bg-panel', className)}>
       {title && (
-        <div className="flex min-h-12 items-center justify-between gap-3 border-b px-4 py-2">
-          <h2 className="font-semibold">{title}</h2>
+        <div className="flex min-h-14 items-center justify-between gap-3 border-b px-4 py-2">
+          <h2 className="display text-[17px]">{title}</h2>
           {action}
         </div>
       )}
@@ -190,12 +190,12 @@ export function Tabs<T extends string>({
           aria-pressed={o.id === value}
           onClick={() => onChange(o.id)}
           className={cx(
-            'h-8 rounded-lg px-3 text-[13px] font-medium transition-colors duration-150',
-            o.id === value ? 'bg-raised text-text' : 'text-muted hover:text-text'
+            'h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-150',
+            o.id === value ? 'bg-accent-soft text-accent' : 'text-muted hover:text-text'
           )}
         >
           {o.label}
-          {o.count !== undefined && <span className="ml-1.5 text-faint">{o.count}</span>}
+          {o.count !== undefined && <span className="ml-1.5 opacity-75">{o.count}</span>}
         </button>
       ))}
     </div>
@@ -279,7 +279,7 @@ export function Dialog({
       className="m-auto w-[min(480px,calc(100vw-32px))] rounded-2xl border bg-panel p-0 text-text"
     >
       <div className="flex items-center justify-between gap-4 px-6 pt-5">
-        <h2 id={titleId} className="text-base font-semibold">
+        <h2 id={titleId} className="display text-lg">
           {title}
         </h2>
         <IconButton label="Close" onClick={onClose} className="-mr-2">

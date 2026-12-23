@@ -10,7 +10,7 @@ export function SignInPage() {
       <div className="mb-8 flex items-center gap-3">
         <img src="/icon.svg" alt="" className="size-10 rounded-lg" />
         <div>
-          <div className="text-base font-semibold">RescueBeacon</div>
+          <div className="display text-lg">RescueBeacon</div>
           <div className="text-muted">Console for ward offices and rescue coordinators</div>
         </div>
       </div>
@@ -48,7 +48,7 @@ function Notice({
   const [busy, setBusy] = useState(false);
   return (
     <div>
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <h1 className="display text-2xl">{title}</h1>
       <p className="mt-2 text-muted">{children}</p>
       <div className="mt-6 flex flex-wrap gap-2">
         <Button
@@ -97,7 +97,7 @@ function VerifyEmail({ email }: { email: string }) {
 function NotConfigured() {
   return (
     <div>
-      <h1 className="text-xl font-semibold">Sign-in isn’t set up</h1>
+      <h1 className="display text-2xl">Sign-in isn’t set up</h1>
       <p className="mt-2 text-muted">
         Add the Firebase web config to .env.local (see .env.example), then restart.
       </p>
@@ -109,7 +109,7 @@ function DemoForm() {
   const { demoSignIn } = useAuth();
   return (
     <div>
-      <h1 className="text-xl font-semibold">Open the demo</h1>
+      <h1 className="display text-2xl">Open the demo</h1>
       <p className="mt-2 mb-6 text-muted">Fictional people and treks. Pick who you want to be.</p>
       <div className="space-y-2">
         <Button variant="primary" className="w-full" onClick={() => demoSignIn('admin')}>
@@ -163,7 +163,7 @@ function SignInForm() {
         if (!message && mode === 'reset') setDone(`If ${address} has an account, a link is on its way.`);
       }}
     >
-      <h1 className="text-xl font-semibold">{copy.title}</h1>
+      <h1 className="display text-2xl">{copy.title}</h1>
       {mode === 'create' && (
         <p className="mt-2 text-muted">Use the address your admin invited. We’ll email you a link to confirm it.</p>
       )}

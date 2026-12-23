@@ -1,13 +1,15 @@
 import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { Analytics } from './ml/Analytics';
+import { RightNow } from './components/RightNow';
 import { Shell } from './components/Shell';
 import { Empty } from './components/ui';
 import { useAuth, useStaff } from './lib/auth';
 import type { StaffRole } from './lib/types';
 import { AuditPage } from './pages/AuditPage';
-import { ForecastsPage } from './pages/ForecastsPage';
 import { GroupPage } from './pages/GroupPage';
 import { GroupsPage } from './pages/GroupsPage';
+import { LivePage } from './pages/LivePage';
 import { RoutePage } from './pages/RoutePage';
 import { RoutesPage } from './pages/RoutesPage';
 import { SignInPage } from './pages/SignInPage';
@@ -35,7 +37,7 @@ export function App() {
   return (
     <Shell>
       <Routes>
-        <Route index element={<Navigate to="/groups" replace />} />
+        <Route index element={<Navigate to={session.staff.role === 'admin' ? '/analytics' : '/groups'} replace />} />
         <Route path="groups" element={<GroupsPage />} />
         <Route path="groups/:trekId" element={<GroupPage />} />
         <Route path="routes" element={<RoutesPage />} />
@@ -43,13 +45,22 @@ export function App() {
         <Route path="signs" element={<SignsPage />} />
         <Route path="stations" element={<StationsPage />} />
         <Route
-          path="forecasts"
+          path="analytics/live"
           element={
             <Only roles={['admin', 'coordinator']}>
-              <ForecastsPage />
+              <LivePage />
             </Only>
           }
         />
+        <Route
+          path="analytics/*"
+          element={
+            <Only roles={['admin', 'coordinator']}>
+              <Analytics live now={<RightNow />} />
+            </Only>
+          }
+        />
+        <Route path="forecasts" element={<Navigate to="/analytics/live" replace />} />
         <Route
           path="staff"
           element={

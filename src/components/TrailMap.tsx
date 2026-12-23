@@ -92,15 +92,15 @@ export function TrailMap({
     // line underneath keeps them visible on both snow and forest.
     const trail = points.map(at);
     L.polyline(trail, { color: '#ffffff', weight: 5, opacity: 0.8, interactive: false }).addTo(group);
-    L.polyline(trail, { color: '#0a0a0b', weight: 2, dashArray: '4 6', interactive: false }).addTo(group);
+    L.polyline(trail, { color: '#2350e0', weight: 2, dashArray: '4 6', interactive: false }).addTo(group);
     const north = runsNorth(points);
     points.forEach((p, i) => {
       const odd = i % 2 === 1;
       L.circleMarker(at(p), {
         radius: p.selected ? 9 : 7,
-        color: p.selected ? '#0a0a0b' : '#ffffff',
+        color: p.selected ? '#2350e0' : '#ffffff',
         weight: p.selected ? 4 : 2,
-        fillColor: p.selected ? '#ffffff' : '#0a0a0b',
+        fillColor: p.selected ? '#ffffff' : '#2350e0',
         fillOpacity: p.solid === false ? 0.45 : 1,
         bubblingMouseEvents: true,
       })
