@@ -236,9 +236,13 @@ function ContactPanel({ contact, hidden }: { contact: Contact | null; hidden: bo
             </Fact>
           )}
           <Fact label="Leader’s phone">
-            <a className="text-accent hover:underline" href={tel(contact.phone)}>
-              {contact.phone}
-            </a>
+            {contact.phone ? (
+              <a className="text-accent hover:underline" href={tel(contact.phone)}>
+                {contact.phone}
+              </a>
+            ) : (
+              'Not given'
+            )}
           </Fact>
           <Fact label="Medical notes">{contact.medicalNotes ?? 'None given'}</Fact>
           <Fact label="Blood type">{contact.bloodType ?? 'Not given'}</Fact>
